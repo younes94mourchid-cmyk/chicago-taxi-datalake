@@ -1,0 +1,3 @@
+# Installed on top of the official Airflow image (see docker/airflow/Dockerfile)
+pyspark==3.5.5
+boto3>=1.34,<2

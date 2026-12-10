@@ -1,0 +1,21 @@
+#!/bin/bash
+# Creates the Airflow metadata database and the analytics warehouse database.
+set -euo pipefail
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-SQL
+    CREATE USER ${AIRFLOW_DB_USER} WITH PASSWORD '${AIRFLOW_DB_PASSWORD}';
+    CREATE DATABASE airflow OWNER ${AIRFLOW_DB_USER};
+
+    CREATE USER ${WAREHOUSE_USER} WITH PASSWORD '${WAREHOUSE_PASSWORD}';
+    CREATE DATABASE warehouse OWNER ${WAREHOUSE_USER};
+
+    -- Read-only account for BI tools
+    CREATE USER ${BI_USER} WITH PASSWORD '${BI_PASSWORD}';
+SQL
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname warehouse <<-SQL
+    CREATE SCHEMA IF NOT EXISTS gold AUTHORIZATION ${WAREHOUSE_USER};
+    GRANT CONNECT ON DATABASE warehouse TO ${BI_USER};
+    GRANT USAGE ON SCHEMA gold TO ${BI_USER};
+    ALTER DEFAULT PRIVILEGES FOR ROLE ${WAREHOUSE_USER} IN SCHEMA gold GRANT SELECT ON TABLES TO ${BI_USER};
+SQL
