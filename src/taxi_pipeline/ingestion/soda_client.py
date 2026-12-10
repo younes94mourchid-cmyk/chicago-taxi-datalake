@@ -45,6 +45,17 @@ SOURCE_COLUMNS: list[str] = [
 ]
 
 
+# Network-level failures worth retrying. ChunkedEncodingError = connection cut
+# mid-body (happens on large pages); it is NOT a subclass of ConnectionError.
+RETRYABLE_ERRORS = (
+    requests.ConnectionError,
+    requests.Timeout,
+    requests.exceptions.ChunkedEncodingError,
+    requests.exceptions.ContentDecodingError,
+    requests.HTTPError,
+)
+
+
 @dataclass
 class Page:
     offset: int
@@ -77,7 +88,7 @@ class SodaClient:
                     raise requests.HTTPError(f"retryable status {resp.status_code}", response=resp)
                 resp.raise_for_status()
                 return resp.content
-            except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as exc:
+            except RETRYABLE_ERRORS as exc:
                 retryable = not isinstance(exc, requests.HTTPError) or (
                     exc.response is not None and exc.response.status_code in (429, 500, 502, 503, 504)
                 )

@@ -64,6 +64,25 @@ def test_retries_transient_errors(monkeypatch):
     assert sum(p.rows for p in client.iter_pages(where="1=1")) == 3
 
 
+def test_retries_connection_cut_mid_body(monkeypatch):
+    import requests
+
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    session = FakeSession(make_rows("2023-01", 3))
+    real_get, calls = session.get, []
+
+    def flaky_get(url, params, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.exceptions.ChunkedEncodingError("Connection broken: IncompleteRead")
+        return real_get(url, params, timeout)
+
+    session.get = flaky_get
+    client = SodaClient(SodaConfig(page_size=10, max_retries=3), session=session)
+    assert sum(p.rows for p in client.iter_pages(where="1=1")) == 3
+    assert len(calls) == 2
+
+
 def test_ingest_month_writes_pages_and_manifest_and_is_idempotent(tmp_path, local_lake):
     store = LocalObjectStore(local_lake.local_root)
     rows = make_rows("2023-01", 23)
