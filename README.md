@@ -212,15 +212,29 @@ Chaque job calcule des contrôles et écrit un **rapport JSON** dans le lake. Le
 - silver : non vide, ratio de lignes valides ≥ 90 % (`DQ_MIN_VALID_RATIO`), unicité de `trip_id`, absence de `null` sur les colonnes clés, montants non négatifs ; part d'anomalies < 10 % (non bloquant, alerte) ;
 - gold : tables non vides, **réconciliation** (nombre de trajets et revenu de `daily_kpis` = silver), revenus non négatifs.
 
-Extrait d'un rapport silver :
+Rapport silver obtenu sur le 1er trimestre 2023 (données réelles) :
 
 ```json
 "metrics": {
-  "bronze_rows": 360015, "silver_rows": 360003, "rejected_rows": 9, "duplicates_removed": 3,
-  "rejection_breakdown": {"end_before_start": 3, "missing_trip_id": 3, "negative_amount": 3}
+  "bronze_rows": 1446439, "silver_rows": 1444929, "rejected_rows": 1510, "duplicates_removed": 0,
+  "rejection_breakdown": {"missing_trip_total": 1315, "invalid_duration": 195, "end_before_start": 9}
 },
-"passed": true
+"passed": true      // 99,9 % de lignes valides, 4,9 % d'anomalies douces
 ```
+
+### Résultats sur le 1er trimestre 2023
+
+Exécution complète en local : ingestion ≈ 17 min (sans app token), traitements Spark ≈ 2 min.
+
+| Mois | Trajets | Revenu total | Durée moyenne |
+|---|---|---|---|
+| 2023-01 | 414 005 | 10,43 M$ | 18,4 min |
+| 2023-02 | 446 298 | 11,04 M$ | 18,7 min |
+| 2023-03 | 584 626 | 15,46 M$ | 20,1 min |
+
+- Top zones de prise en charge (mars) : Near North Side (22 %), O'Hare (19 %), Loop (17 %).
+- Trajet le plus fréquent : Near North Side → Near North Side ; puis Loop ↔ Near North Side.
+- Paiement : carte bancaire 38 % des trajets (pourboire moyen 28 %), espèces 29 % (pourboires quasi absents des données, car non déclarés).
 
 ### Idempotence
 
